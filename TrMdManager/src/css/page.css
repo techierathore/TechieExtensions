@@ -1,0 +1,37 @@
+/* Layout for the in-page Markdown viewer (content script). */
+
+.md-page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.md-layout {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 0 1fr;
+    min-height: 0;
+    transition: grid-template-columns .15s ease;
+}
+
+.md-layout.has-toc { grid-template-columns: 260px 1fr; }
+
+.md-toc { min-width: 0; overflow: hidden auto; }
+.md-layout:not(.has-toc) .md-toc { border-right: 0; }
+
+.md-scroll {
+    min-width: 0;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+}
+
+@media (max-width: 720px) {
+    .md-layout.has-toc { grid-template-columns: 0 1fr; }
+}
+
+@media print {
+    .md-page { height: auto; overflow: visible; }
+    .md-layout { display: block; }
+    .md-scroll { overflow: visible; }
+}

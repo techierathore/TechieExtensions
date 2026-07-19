@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Techie Mark Down Manager",
+  "version": "2.0.0",
+  "description": "Render, edit and preview Markdown files directly in your browser, with live split-view editing. Fully offline.",
+  "minimum_chrome_version": "102",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Techie Mark Down Manager"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "contextMenus"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "lib/marked.min.js",
+        "lib/purify.min.js",
+        "lib/md-render.js",
+        "content/md-handler.js"
+      ],
+      "css": [
+        "css/common.css",
+        "css/page.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

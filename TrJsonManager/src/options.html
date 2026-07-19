@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie JSON Manager - Options</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .tj-options { max-width: 620px; margin: 0 auto; padding: 32px 24px; }
+        .tj-options h1 { font-size: 20px; margin: 0 0 4px; }
+        .tj-options p.lede { color: var(--tj-muted); margin: 0 0 24px; }
+        .tj-row { display: flex; gap: 10px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--tj-border); }
+        .tj-row label { font-weight: 500; }
+        .tj-row .hint { color: var(--tj-muted); font-size: 13px; margin-top: 2px; }
+        .tj-saved { color: var(--tj-ok); font-size: 13px; height: 18px; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="tj-options">
+        <h1>Techie JSON Manager</h1>
+        <p class="lede">All processing happens locally. Nothing is ever sent anywhere.</p>
+
+        <div class="tj-row">
+            <input type="checkbox" id="autoFormat">
+            <div>
+                <label for="autoFormat">Automatically format JSON pages</label>
+                <div class="hint">
+                    Replaces the browser's plain-text view with the interactive viewer when a
+                    page is served as JSON. Turn this off to leave JSON pages untouched.
+                </div>
+            </div>
+        </div>
+
+        <div class="tj-saved" id="saved"></div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>

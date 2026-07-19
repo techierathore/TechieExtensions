@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie JSON Manager</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/popup.css">
+</head>
+<body class="tj-popup">
+    <div class="tj-toolbar">
+        <span class="tj-brand">JSON</span>
+        <button type="button" class="tj-btn" id="beautify">Beautify</button>
+        <button type="button" class="tj-btn" id="minify">Minify</button>
+        <button type="button" class="tj-btn" id="copy">Copy</button>
+        <span class="tj-spacer"></span>
+        <button type="button" class="tj-btn" id="open">Full editor</button>
+    </div>
+
+    <textarea id="input" class="tj-input" spellcheck="false" placeholder="Paste JSON here"></textarea>
+
+    <div class="tj-footer">
+        <span class="tj-status" id="status">Ready</span>
+        <span class="tj-spacer"></span>
+        <span class="tj-status" id="stats"></span>
+    </div>
+
+    <script src="lib/json-engine.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

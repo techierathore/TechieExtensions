@@ -1,117 +1,68 @@
-# Techie Mark Down Manager - Browser Extension
+# Techie Mark Down Manager
 
-A powerful Markdown Viewer & Editor browser extension built with Blazor WebAssembly for viewing and editing Markdown files directly in your browser.
+Renders Markdown files in the browser instead of showing you raw text, and
+gives you a live split-view editor.
 
 ## Features
 
-- **Live Markdown Preview**: Real-time rendering of Markdown content as you type
-- **Split View Mode**: View your Markdown source and preview side-by-side
-- **Syntax Support**: Full support for:
-  - Headers (H1-H6)
-  - Bold, italic, and strikethrough text
-  - Lists (ordered and unordered)
-  - Task lists
-  - Tables
-  - Code blocks with syntax highlighting
-  - Blockquotes
-  - Links and images
-  - Emojis
-- **Editor Toolbar**: Quick access to toggle between edit/preview modes, split view, save, and copy functions
-- **Content Script**: Automatically detects and renders `.md` and `.markdown` files when opened in the browser
-- **Popup Editor**: Quick access to a Markdown editor from the browser toolbar
+**In the page** — open a `.md` file and it renders immediately:
 
-## Installation
+- Full GitHub-flavoured Markdown: tables, task lists, fenced code, autolinks
+- Emoji shortcodes (`:rocket:` → 🚀)
+- Table of contents built from the headings, with jump links
+- Preview / Raw toggle
+- Word count and reading estimate
+- Copy source, print, or send the document to the editor
 
-### Development Build
+**Popup** (toolbar icon) — a scratchpad with a preview toggle and
+Copy / Copy HTML.
 
-1. Build the project:
-   ```bash
-   cd TrMdManager
-   dotnet build
-   ```
+**Editor** (`editor.html`) — Split, Edit and Preview modes, proportional scroll
+sync between panes, open or drag in a file, export as `.md` or HTML.
 
-2. The browser extension will be generated in: `bin\Debug\net9.0\browserextension`
+## Detection
 
-### Loading in Browser
+Rendering activates when the content type is `text/markdown` / `text/x-markdown`,
+or when a plain-text URL ends in `.md`, `.markdown`, `.mdown` or `.mkd`.
 
-#### Chrome/Edge:
-1. Open browser and navigate to `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge)
-2. Enable "Developer mode"
-3. Click "Load unpacked"
-4. Select the `bin\Debug\net9.0\browserextension` folder
-5. The extension will be loaded and ready to use
+## Security
 
-#### Firefox:
-1. Navigate to `about:debugging`
-2. Click "This Firefox"
-3. Click "Load Temporary Add-on"
-4. Navigate to `bin\Debug\net9.0\browserextension` and select the `manifest.json` file
+Markdown legally contains raw HTML, so a `.md` file can carry
+`<script>` or `<img onerror=...>`. Every rendering path in this extension goes
+through `lib/md-render.js`, which sanitises [marked](https://github.com/markedjs/marked)'s
+output with [DOMPurify](https://github.com/cure53/DOMPurify) before it reaches
+the page. `tests/content.test.mjs` loads a hostile document and asserts nothing
+executes.
 
-## Usage
+External links open in a new tab with `rel="noopener noreferrer"`.
 
-### Viewing Markdown Files
-- When you open a `.md` or `.markdown` file in your browser, the extension will automatically render it
-- Use the toolbar buttons to toggle between raw and rendered views
-- Click "Open Editor" to edit the file in a new tab
+## Options
 
-### Using the Popup Editor
-- Click the extension icon in your browser toolbar
-- A popup window will open with a quick Markdown editor
-- Type or paste your Markdown content
-- Toggle between edit and preview modes
-- Save or copy your content as needed
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Automatically render Markdown files | on | Turn off to leave `.md` files as raw text |
+| Sync scrolling in the split editor | on | Keeps the preview aligned with the editor |
 
-### Using the Full Editor
-- Click the extension icon and select "Options" or navigate to the extension's options page
-- The full-featured editor will open in a new tab
-- Create, edit, and preview Markdown documents
-- Use split view for simultaneous editing and preview
+## Install
 
-## Development
+See the [suite README](../README.md#install). In short: `npm run build`, then
+load `build/chrome` unpacked in Chrome, Edge or Brave.
 
-### Prerequisites
-- .NET 9.0 SDK or later
-- Blazor.BrowserExtension.Template package
+## Files
 
-### Project Structure
-```
-TrMdManager/
-├── Components/          # Blazor components
-│   ├── MarkdownEditor.razor
-│   └── MarkdownEditor.razor.css
-├── Services/           # Services
-│   └── MarkdownService.cs
-├── Pages/              # Blazor pages
-│   ├── Index.razor     # Main editor page
-│   ├── Options.razor   # Options page
-│   └── Popup.razor     # Popup editor
-├── wwwroot/           # Static assets
-│   ├── content/       # Content scripts
-│   │   └── MarkdownHandler.js
-│   ├── css/          # Stylesheets
-│   └── manifest.json  # Extension manifest
-└── Program.cs         # Application entry point
-```
+| Path | Purpose |
+| --- | --- |
+| `src/lib/md-render.js` | marked + DOMPurify, heading ids, table of contents |
+| `src/lib/marked.min.js` | Vendored marked 12.0.2 (MIT) |
+| `src/lib/purify.min.js` | Vendored DOMPurify 3.1.6 (Apache-2.0 / MPL-2.0) |
+| `src/content/md-handler.js` | Renders a Markdown document in place |
+| `src/editor.js` | Split-view editor |
+| `src/popup.js` | Toolbar popup |
+| `src/background.js` | Service worker: context menu, editor handoff |
 
-### Building for Production
+### Scroll sync
 
-```bash
-dotnet publish -c Release
-```
-
-The production-ready extension will be in `bin\Release\net9.0\browserextension`
-
-## Technologies Used
-
-- **Blazor WebAssembly**: For building the UI components
-- **Markdig**: For Markdown parsing and rendering
-- **Blazor.BrowserExtension**: For creating browser extensions with Blazor
-- **WebExtensions.Net**: For browser extension APIs
-
-## License
-
-This project is part of the TechieExtensions solution.
-
-## Contributing
-
-Feel free to submit issues and enhancement requests!
+The editor syncs panes by scroll percentage rather than by mapping source lines
+to rendered blocks. Exact mapping would need position tracking through marked;
+percentage is approximate but predictable, and does not drift when a single
+source line renders to a tall block.

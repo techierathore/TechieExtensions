@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie Mark Down Manager</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        body { width: 460px; height: 480px; display: flex; flex-direction: column; }
+        .md-input {
+            flex: 1 1 auto; border: 0; resize: none; padding: 12px;
+            font-family: var(--md-mono); font-size: 13px; line-height: 1.6;
+            color: var(--md-text); background: var(--md-bg);
+        }
+        .md-input:focus { outline: none; }
+        .md-preview-wrap { flex: 1 1 auto; overflow-y: auto; }
+        .md-preview-wrap[hidden] { display: none; }
+        .md-preview-wrap .md-body { padding: 14px 16px 40px; font-size: 13.5px; }
+        .md-foot {
+            display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+            border-top: 1px solid var(--md-border); background: var(--md-bg-soft);
+        }
+    </style>
+</head>
+<body>
+    <div class="md-toolbar">
+        <span class="md-brand">Markdown</span>
+        <button type="button" class="md-btn" id="write">Write</button>
+        <button type="button" class="md-btn" id="preview">Preview</button>
+        <span class="md-spacer"></span>
+        <button type="button" class="md-btn" id="open">Full editor</button>
+    </div>
+
+    <textarea id="input" class="md-input" spellcheck="false" placeholder="Jot some Markdown"></textarea>
+    <div class="md-preview-wrap" id="previewWrap" hidden>
+        <article class="md-body" id="previewBody"></article>
+    </div>
+
+    <div class="md-foot">
+        <button type="button" class="md-btn" id="copy">Copy</button>
+        <button type="button" class="md-btn" id="copyHtml">Copy HTML</button>
+        <span class="md-spacer"></span>
+        <span class="md-status" id="status"></span>
+    </div>
+
+    <script src="lib/marked.min.js"></script>
+    <script src="lib/purify.min.js"></script>
+    <script src="lib/md-render.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

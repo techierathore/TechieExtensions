@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie JSON Manager</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body class="tj-viewer">
+    <div class="tj-toolbar">
+        <span class="tj-brand">Techie JSON Manager</span>
+        <button type="button" class="tj-btn" id="beautify">Beautify</button>
+        <button type="button" class="tj-btn" id="minify">Minify</button>
+        <button type="button" class="tj-btn" id="sort">Sort keys</button>
+        <button type="button" class="tj-btn" id="copy">Copy</button>
+        <button type="button" class="tj-btn" id="download">Download</button>
+        <button type="button" class="tj-btn" id="load">Open file</button>
+        <button type="button" class="tj-btn" id="clear">Clear</button>
+        <span class="tj-spacer"></span>
+        <input type="search" class="tj-search" id="search" placeholder="Filter tree">
+        <button type="button" class="tj-btn" id="expand">Expand</button>
+        <button type="button" class="tj-btn" id="collapse">Collapse</button>
+    </div>
+
+    <div class="tj-split">
+        <div class="tj-half">
+            <div class="tj-halfhead">Editor</div>
+            <textarea id="input" class="tj-input" spellcheck="false"
+                      placeholder="Paste or open a JSON file"></textarea>
+        </div>
+        <div class="tj-half">
+            <div class="tj-halfhead">Tree</div>
+            <div class="tj-treewrap"><div id="tree" class="tj-tree"></div></div>
+        </div>
+    </div>
+
+    <div id="error" class="tj-error" hidden></div>
+
+    <div class="tj-stats">
+        <span class="tj-status" id="status">Ready</span>
+        <span class="tj-spacer"></span>
+        <span id="stats"></span>
+    </div>
+
+    <input type="file" id="file" accept=".json,application/json" hidden>
+
+    <script src="lib/json-engine.js"></script>
+    <script src="viewer.js"></script>
+</body>
+</html>

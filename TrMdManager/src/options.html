@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie Mark Down Manager - Options</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .md-options { max-width: 620px; margin: 0 auto; padding: 32px 24px; }
+        .md-options h1 { font-size: 20px; margin: 0 0 4px; }
+        .md-options p.lede { color: var(--md-muted); margin: 0 0 24px; }
+        .md-row { display: flex; gap: 10px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--md-border); }
+        .md-row label { font-weight: 500; }
+        .md-row .hint { color: var(--md-muted); font-size: 13px; margin-top: 2px; }
+        .md-saved { color: #15803d; font-size: 13px; height: 18px; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="md-options">
+        <h1>Techie Mark Down Manager</h1>
+        <p class="lede">All rendering happens locally. Nothing is ever sent anywhere.</p>
+
+        <div class="md-row">
+            <input type="checkbox" id="autoRender">
+            <div>
+                <label for="autoRender">Automatically render Markdown files</label>
+                <div class="hint">
+                    Replaces the browser's plain-text view when you open a <code>.md</code>
+                    file. Turn this off to leave Markdown files as raw text.
+                </div>
+            </div>
+        </div>
+
+        <div class="md-row">
+            <input type="checkbox" id="syncScroll">
+            <div>
+                <label for="syncScroll">Sync scrolling in the split editor</label>
+                <div class="hint">Keeps the preview aligned with the editor as you scroll.</div>
+            </div>
+        </div>
+
+        <div class="md-saved" id="saved"></div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>

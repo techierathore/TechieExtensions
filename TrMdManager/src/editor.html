@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Techie Mark Down Manager</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="md-editor">
+    <div class="md-toolbar">
+        <span class="md-brand">Techie Mark Down Manager</span>
+        <button type="button" class="md-btn" id="viewSplit">Split</button>
+        <button type="button" class="md-btn" id="viewEdit">Edit</button>
+        <button type="button" class="md-btn" id="viewPreview">Preview</button>
+        <button type="button" class="md-btn" id="sync" title="Keep both panes scrolled together">Sync scroll</button>
+        <span class="md-spacer"></span>
+        <button type="button" class="md-btn" id="load">Open file</button>
+        <button type="button" class="md-btn" id="copy">Copy</button>
+        <button type="button" class="md-btn" id="copyHtml">Copy HTML</button>
+        <button type="button" class="md-btn" id="download">Download</button>
+        <button type="button" class="md-btn" id="print">Print</button>
+        <span class="md-status" id="status"></span>
+    </div>
+
+    <div class="md-split" id="split">
+        <div class="md-pane" id="paneEdit">
+            <div class="md-panehead">Markdown</div>
+            <textarea id="input" class="md-input" spellcheck="false"
+                      placeholder="# Start writing&#10;&#10;Your preview appears on the right."></textarea>
+        </div>
+        <div class="md-pane" id="panePreview">
+            <div class="md-panehead">Preview</div>
+            <div class="md-scroll" id="previewScroll">
+                <article class="md-body" id="preview"></article>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="file" accept=".md,.markdown,.mdown,.mkd,text/markdown" hidden>
+
+    <script src="lib/marked.min.js"></script>
+    <script src="lib/purify.min.js"></script>
+    <script src="lib/md-render.js"></script>
+    <script src="editor.js"></script>
+</body>
+</html>

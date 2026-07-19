@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# --- TechieExtensions (vanilla MV3 toolchain) ---
+node_modules/
+# Staging folders produced by scripts/build.mjs; load-unpacked targets, not sources.
+TrJsonManager/build/
+TrMdManager/build/

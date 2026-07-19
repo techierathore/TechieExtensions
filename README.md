@@ -1,182 +1,128 @@
 # TechieExtensions Suite
 
-A collection of powerful browser extensions built with Blazor WebAssembly for developers and content creators.
+Two browser extensions for developers, built as plain HTML/CSS/JavaScript
+Manifest V3 extensions. No build step, no framework, no runtime download.
 
-## 📦 Extensions in this Suite
+| Extension | What it does |
+| --- | --- |
+| [Techie JSON Manager](TrJsonManager/) | Renders JSON responses as an explorable tree, validates, beautifies, minifies |
+| [Techie Mark Down Manager](TrMdManager/) | Renders `.md` files in the browser, plus a live split-view editor |
 
-### 1. 📝 Techie Mark Down Manager
-**Markdown Viewer & Editor**
+## Install
 
-A comprehensive Markdown viewer and editor that automatically enhances `.md` files in your browser.
+Both extensions work in **Chrome, Edge and Brave** from the same package
+(all three are Chromium-based), and ship a separate Firefox build.
 
-**Features:**
-- ✨ Live preview with synchronized scrolling
-- 🎛️ Split view for simultaneous editing and preview
-- 📋 Copy to clipboard functionality
-- 🎨 Support for tables, task lists, code blocks, and emojis
-- 📂 Automatic detection of `.md` and `.markdown` files
+### Chrome / Edge / Brave
 
-**Installation Package:** `TrMdManager\dist\TechieMarkDownManager-Chrome-Edge.zip`
+1. Build the packages: `npm run build`
+2. Open your browser's extensions page:
+   - Chrome — `chrome://extensions`
+   - Edge — `edge://extensions`
+   - Brave — `brave://extensions`
+3. Enable **Developer mode**
+4. Choose **Load unpacked** and select `TrJsonManager/build/chrome`
+   (and/or `TrMdManager/build/chrome`)
 
----
+To install the zipped build instead, drag `TrJsonManager/dist/TechieJsonManager-Chrome-Edge-Brave.zip`
+onto the extensions page.
 
-### 2. 🔧 Techie JSON Manager
-**JSON Viewer, Editor & Beautifier**
+> **Brave note:** Brave runs Chromium extensions unmodified, so no separate
+> code path is needed. Brave Shields does not interfere with either
+> extension, since neither makes network requests.
 
-A feature-rich JSON tool for viewing, editing, beautifying, and validating JSON files directly in your browser.
+### Firefox
 
-**Features:**
-- ✅ Real-time JSON validation with error reporting
-- ✨ One-click beautify/format with proper indentation
-- 📦 Minify to compress JSON
-- 🌳 Interactive tree view for hierarchical visualization
-- 📋 Form view for easy value editing
-- 📊 JSON statistics (objects, arrays, keys, depth)
-- 📂 Automatic detection of `.json` files
+1. `npm run build`
+2. Open `about:debugging#/runtime/this-firefox`
+3. **Load Temporary Add-on** and select
+   `TrJsonManager/dist/TechieJsonManager-Firefox.zip`
 
-**Installation Package:** `TrJsonManager\dist\TechieJsonManager-Chrome-Edge.zip`
+The Firefox package differs from the Chromium one: Firefox's MV3 uses an event
+page (`background.scripts`) rather than a service worker, and requires a stable
+add-on id. `scripts/build.mjs` rewrites the manifest accordingly.
 
----
+### Local files
 
-## 🚀 Quick Installation
+To let either extension work on `file://` URLs, enable
+**Allow access to file URLs** on the extension's details page.
 
-### For All Extensions:
+## Development
 
-1. **Download the Package**
-   - Navigate to the respective `dist` folder
-   - Get the `.zip` file for your browser
+```bash
+npm install           # jsdom + puppeteer-core, for the tests
+npm test              # unit + content-script tests (jsdom, no browser needed)
+npm run test:browser  # loads the extensions into a real browser
+npm run build         # package all extensions
+npm run verify        # test, then build
+node scripts/build.mjs TrJsonManager   # build one extension
+```
 
-2. **Install in Browser**
-   
-   **Chrome/Edge:**
-   - Open `chrome://extensions/` or `edge://extensions/`
-   - Enable "Developer mode" (toggle in top-right)
-   - Drag and drop the ZIP file onto the page
-   
-   **Firefox:**
-   - Open `about:debugging`
-   - Click "This Firefox"
-   - Click "Load Temporary Add-on"
-   - Select the ZIP file
+There is no compile step — `src/` is what ships. Edit a file, then press
+reload on the extensions page.
 
-## 💻 Development Setup
+### Tests
 
-### Prerequisites
-- .NET 9.0 SDK or later
-- Node.js (for npm packages)
-- Visual Studio 2022 or VS Code
+`npm test` runs in jsdom and needs no browser: it covers the JSON engine, the
+Markdown renderer and sanitiser, and drives both content scripts end to end
+against simulated JSON and Markdown documents.
 
-### Building from Source
+`npm run test:browser` builds on that by loading the real unpacked extensions
+into a locally installed browser and asserting what renders. It defaults to
+Brave and Edge — **Chrome 137+ blocks `--load-extension` under automation**, so
+Chrome cannot be driven this way. All three are the same engine; verify Chrome
+by hand if you need to.
 
-1. **Clone the repository**
-   ```bash
-   git clone [repository-url]
-   cd TechieExtensions
-   ```
-
-2. **Build all projects**
-   ```bash
-   dotnet build TechieExtensions.sln
-   ```
-
-3. **Build individual extension**
-   ```bash
-   cd TrMdManager  # or TrJsonManager
-   dotnet build
-   ```
-
-4. **Create production package**
-   ```bash
-   powershell -ExecutionPolicy Bypass -File package-extension.ps1
-   ```
-
-## 📁 Project Structure
+### Layout
 
 ```
 TechieExtensions/
-├── TechieExtensions.sln         # Solution file
-├── TrMdManager/                 # Markdown Manager Extension
-│   ├── Components/              # Blazor components
-│   ├── Services/               # Business logic
-│   ├── wwwroot/               # Static assets
-│   └── dist/                  # Distribution packages
-└── TrJsonManager/              # JSON Manager Extension
-    ├── Components/             # Blazor components
-    ├── Services/              # Business logic
-    ├── wwwroot/              # Static assets
-    └── dist/                 # Distribution packages
+├── scripts/build.mjs        # packaging: validation, Firefox manifest, zips
+├── tests/                   # jsdom tests, no browser required
+├── TrJsonManager/
+│   ├── src/                 # the extension itself
+│   │   ├── manifest.json
+│   │   ├── background.js    # service worker
+│   │   ├── content/         # in-page takeover
+│   │   ├── lib/             # shared engine
+│   │   ├── css/
+│   │   ├── popup.html/.js
+│   │   ├── viewer.html/.js
+│   │   └── options.html/.js
+│   ├── build/               # generated, gitignored
+│   └── dist/                # generated zips
+└── TrMdManager/             # same shape
 ```
 
-## 🎯 Features Comparison
+`scripts/build.mjs` fails the build if a manifest points at a file that does
+not exist, or if an HTML page contains an inline `<script>` or `onclick=`
+handler — both are blocked by the extension CSP and otherwise fail silently at
+runtime.
 
-| Feature | Techie Mark Down Manager | Techie JSON Manager |
-|---------|-------------------------|---------------------|
-| Auto file detection | ✅ (.md, .markdown) | ✅ (.json) |
-| Syntax highlighting | ✅ | ✅ |
-| Live preview | ✅ | ✅ (Tree view) |
-| Beautify/Format | ✅ | ✅ |
-| Validation | N/A | ✅ |
-| Copy to clipboard | ✅ | ✅ |
-| Download file | ❌ | ✅ |
-| Split view | ✅ | ❌ |
-| Tree view | ❌ | ✅ |
-| Form editor | ❌ | ✅ |
-| Sync scroll | ✅ | N/A |
-| Statistics | ❌ | ✅ |
+## Privacy
 
-## 🛡️ Privacy & Security
+- All processing happens locally; neither extension makes a network request.
+- No telemetry, no analytics, no remote code.
+- Stored data is limited to your settings and the current editor draft, kept in
+  `chrome.storage` on your machine.
 
-- **100% Offline**: All processing happens locally in your browser
-- **No Data Collection**: No telemetry, analytics, or tracking
-- **No External Requests**: Works without internet connection
-- **Open Source**: Fully auditable code
-- **No Ads**: Clean, distraction-free interface
+Both extensions register a content script against all URLs. This is required to
+detect JSON by `Content-Type` (an API response has no `.json` in its URL) and
+to catch Markdown files. The script reads `document.contentType` and returns
+immediately on every page that is not a JSON or Markdown document. You can
+disable the automatic takeover in each extension's options.
 
-## 🤝 Contributing
+## Third-party code
 
-We welcome contributions! Please feel free to:
-- Report bugs
-- Suggest new features
-- Submit pull requests
-- Improve documentation
+| Library | Used by | License |
+| --- | --- | --- |
+| [marked](https://github.com/markedjs/marked) 12.0.2 | Markdown Manager | MIT |
+| [DOMPurify](https://github.com/cure53/DOMPurify) 3.1.6 | Markdown Manager | Apache-2.0 / MPL-2.0 |
 
-## 📝 License
+Both are vendored in `TrMdManager/src/lib/`. Markdown may contain raw HTML, so
+every rendering path sanitises through DOMPurify before the HTML reaches the
+page.
 
-This project is part of the TechieExtensions suite. Each extension maintains its own licensing terms.
+## License
 
-## 🆘 Support
-
-For issues, questions, or suggestions:
-- Create an issue in the GitHub repository
-- Check individual extension README files for specific documentation
-
-## 🚀 Future Extensions (Planned)
-
-- [ ] CSS Beautifier & Minifier
-- [ ] HTML Formatter
-- [ ] XML Viewer & Editor
-- [ ] YAML Editor
-- [ ] Base64 Encoder/Decoder
-- [ ] JWT Decoder
-- [ ] Color Picker & Palette Generator
-- [ ] Lorem Ipsum Generator
-
-## ⭐ Why Choose TechieExtensions?
-
-1. **Privacy First**: Your data never leaves your browser
-2. **No Internet Required**: Works completely offline
-3. **Fast & Lightweight**: Built with performance in mind
-4. **Modern UI**: Clean, intuitive interface
-5. **Regular Updates**: Active development and support
-6. **Free Forever**: No premium tiers or paywalls
-
-## 📊 Stats
-
-- **Total Extensions**: 2
-- **Supported Browsers**: Chrome, Edge, Firefox
-- **Technology**: Blazor WebAssembly, C#, JavaScript
-- **Manifest Version**: v3 (Chrome/Edge)
-
----
-
-**Built with ❤️ using Blazor WebAssembly**
+MIT — see [LICENSE.txt](LICENSE.txt).
