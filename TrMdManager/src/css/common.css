@@ -97,9 +97,9 @@ body {
 /* ---------- rendered markdown ---------- */
 
 .md-body {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 32px 28px 96px;
+    max-width: none;
+    margin: 0;
+    padding: 32px 48px 96px;
     line-height: 1.65;
     word-wrap: break-word;
 }
@@ -120,7 +120,7 @@ body {
 .md-body h5 { font-size: .9em; }
 .md-body h6 { font-size: .85em; color: var(--md-muted); }
 
-.md-body p, .md-body ul, .md-body ol, .md-body blockquote, .md-body table {
+.md-body p, .md-body ul, .md-body ol, .md-body blockquote {
     margin: 0 0 16px;
 }
 
@@ -160,11 +160,17 @@ body {
     font-size: 13px;
 }
 
-.md-body table {
-    display: block;
-    width: max-content;
+/* Wrapper scrolls only when a table genuinely can't shrink to fit. */
+.md-body .md-table-wrap {
+    margin: 0 0 16px;
     max-width: 100%;
     overflow-x: auto;
+}
+
+.md-body table {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
     border-collapse: collapse;
 }
 
@@ -203,4 +209,5 @@ body {
 @media print {
     .md-toolbar, .md-toc { display: none !important; }
     .md-body { max-width: none; padding: 0; }
+    .md-body .md-table-wrap { overflow: visible; }
 }

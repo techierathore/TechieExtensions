@@ -77,6 +77,19 @@
             headings[i].id = used[base] > 1 ? base + '-' + used[base] : base;
         }
 
+        // Wrap tables so a genuinely oversized one scrolls inside its own box
+        // instead of forcing a scrollbar (or overflow) on the whole document.
+        const tables = host.querySelectorAll('table');
+        for (let i = 0; i < tables.length; i++) {
+            const table = tables[i];
+            const parent = table.parentNode;
+            if (!parent || (parent.classList && parent.classList.contains('md-table-wrap'))) continue;
+            const wrap = document.createElement('div');
+            wrap.className = 'md-table-wrap';
+            parent.insertBefore(wrap, table);
+            wrap.appendChild(table);
+        }
+
         const links = host.querySelectorAll('a[href]');
         for (let i = 0; i < links.length; i++) {
             const href = links[i].getAttribute('href') || '';
