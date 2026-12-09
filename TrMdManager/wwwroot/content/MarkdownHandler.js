@@ -1,428 +1,198 @@
-// MarkdownHandler.js - Content script for handling Markdown files
+// MarkdownHandler.js - Content script: renders a .md / .markdown page in place.
+// The page keeps its own address, so relative links to other files and pictures work, and Back works.
+// Parsing: marked (GitHub-flavoured: tables, task lists, nested lists, strikethrough, autolinks),
+// cleaned by DOMPurify before it is shown. Both are bundled in lib/; nothing is fetched from the web.
 
-(function() {
+(function () {
     'use strict';
-    
-    console.log('MarkdownHandler.js loaded!');
 
-    // Check if the current page is a Markdown file
+    if (window.__trMdRendered) return;
+    window.__trMdRendered = true;
+
     function isMarkdownFile() {
-        const url = window.location.href;
-        const contentType = document.contentType;
-        
-        return url.endsWith('.md') || 
-               url.endsWith('.markdown') || 
-               contentType === 'text/markdown' ||
-               contentType === 'text/x-markdown' ||
-               (contentType === 'text/plain' && (url.endsWith('.md') || url.endsWith('.markdown')));
+        const path = decodeURIComponent(location.pathname).toLowerCase();
+        const type = document.contentType || '';
+        return path.endsWith('.md') || path.endsWith('.markdown') ||
+               type === 'text/markdown' || type === 'text/x-markdown';
     }
 
-    // Get the raw Markdown content from the page
-    function getMarkdownContent() {
-        // For local files or raw markdown served by servers
-        const preElement = document.querySelector('pre');
-        if (preElement) {
-            console.log('Found pre element, content length:', preElement.textContent.length);
-            return preElement.textContent;
-        }
-        
-        // Fallback to body text content
-        console.log('Using body text, content length:', document.body.textContent.length);
-        return document.body.textContent;
+    // Only a raw text page is rendered: GitHub's own page for a .md file, for example, is left alone.
+    function rawText() {
+        const body = document.body;
+        if (!body) return null;
+        const pre = body.querySelector(':scope > pre');
+        if (pre && body.children.length <= 2) return pre.textContent;
+        if (body.children.length === 0) return body.textContent;
+        return null;
     }
 
-    // Extract filename from URL
-    function getFileNameFromUrl(url) {
-        try {
-            const urlObj = new URL(url);
-            const pathname = urlObj.pathname;
-            const filename = pathname.split('/').pop() || 'Untitled.md';
-            return decodeURIComponent(filename);
-        } catch (e) {
-            return 'Untitled.md';
-        }
+    function fileName() {
+        const name = decodeURIComponent(location.pathname.split('/').pop() || 'Untitled.md');
+        return name || 'Untitled.md';
     }
 
-    // Initialize the Markdown viewer
-    function initializeMarkdownViewer() {
-        if (!isMarkdownFile()) {
-            return;
-        }
-
-        // Store the original content
-        const markdownContent = getMarkdownContent();
-        const fileName = getFileNameFromUrl(window.location.href);
-        
-        console.log('Markdown file detected:', fileName, 'opening in editor with preview mode');
-        
-        // Send message to background script to handle the navigation
-        chrome.runtime.sendMessage({
-            action: 'openEditorInCurrentTab',
-            content: markdownContent,
-            sourceUrl: window.location.href,
-            fileName: fileName,
-            startInPreview: true
-        }, function(response) {
-            if (chrome.runtime.lastError) {
-                console.error('Error opening editor:', chrome.runtime.lastError);
-                // Fallback to inline display if navigation fails
-                displayInlinePreview(markdownContent);
-            } else if (response && response.success) {
-                console.log('Editor navigation initiated');
-                // Show loading message while redirecting
-                document.body.innerHTML = `
-                    <div style="
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                        justify-content: center;
-                        height: 100vh;
-                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                    ">
-                        <img src="${chrome.runtime.getURL('icon-128.png')}" style="width: 80px; height: 80px; margin-bottom: 20px;">
-                        <h2 style="color: white;">Loading Markdown Editor...</h2>
-                        <p style="color: rgba(255,255,255,0.8);">Please wait...</p>
-                    </div>
-                `;
-            } else {
-                // Fallback to inline preview
-                displayInlinePreview(markdownContent);
-            }
-        });
+    function slug(text, used) {
+        let s = text.toLowerCase().trim()
+            .replace(/<[^>]+>/g, '')
+            .replace(/[^\p{L}\p{N}\s-]/gu, '')
+            .replace(/\s+/g, '-');
+        let out = s, n = 1;
+        while (used.has(out)) out = `${s}-${n++}`;
+        used.add(out);
+        return out;
     }
 
-    // Inline preview as fallback when editor cannot open
-    function displayInlinePreview(markdownContent) {
-        // Parse markdown locally for quick preview
-        chrome.runtime.sendMessage({
-            action: 'parseMarkdown',
-            content: markdownContent,
-            sourceUrl: window.location.href,
-            fileName: getFileNameFromUrl(window.location.href)
-        }, function(response) {
-            if (response && response.html) {
-                displayRenderedMarkdown(markdownContent, response.html);
-            } else {
-                displayRawMarkdown(markdownContent);
-            }
-        });
-    }
-    
-    function displayRenderedMarkdown(rawContent, htmlContent) {
-        // Get the filename from URL
-        const fileName = getFileNameFromUrl(window.location.href);
-        const displayTitle = fileName + ' - Techie Mark Down Manager';
-        
-        // Clear the current page and inject our viewer
+    function render(markdown) {
+        marked.setOptions({ gfm: true, breaks: false });
+        // "- [ ] 1. text": keep the number as text beside the box, not as a list of its own
+        const source = markdown.replace(/^(\s*[-*+] \[[ xX]\] )(\d+)\. /gm, '$1$2\\. ');
+        const html = DOMPurify.sanitize(marked.parse(source), { ADD_ATTR: ['target'] });
+        const title = fileName();
+
         document.documentElement.innerHTML = `
-<!DOCTYPE html>
-<html>
 <head>
-    <title>${displayTitle}</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-            font-size: 16px;
-            line-height: 1.5;
-            color: #24292e;
-            background-color: #ffffff;
-        }
-        .markdown-container {
-            max-width: 980px;
-            margin: 0 auto;
-            padding: 45px;
-        }
-        @media (max-width: 767px) {
-            .markdown-container {
-                padding: 15px;
-            }
-        }
-        .toolbar {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            background: white;
-            border: 1px solid #d1d5da;
-            border-radius: 6px;
-            padding: 8px;
-            box-shadow: 0 1px 3px rgba(27,31,35,0.12);
-            z-index: 1000;
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            max-width: calc(100% - 20px);
-        }
-        @media (max-width: 767px) {
-            .toolbar {
-                right: 5px;
-                top: 5px;
-                max-width: calc(100% - 10px);
-            }
-        }
-        .toolbar button {
-            padding: 6px 16px;
-            background: #fafbfc;
-            color: #24292e;
-            border: 1px solid rgba(27,31,35,0.15);
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-        }
-        .toolbar button:hover {
-            background: #f3f4f6;
-            border-color: #0969da;
-        }
-        .toolbar button:active {
-            transform: scale(0.98);
-        }
-        .toolbar button.active {
-            background: #0969da;
-            color: white;
-            border-color: #0969da;
-        }
-        .raw-view {
-            white-space: pre-wrap;
-            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-            font-size: 12px;
-            line-height: 1.45;
-            background-color: #f6f8fa;
-            padding: 16px;
-            border-radius: 6px;
-            overflow: auto;
-        }
-        
-        /* GitHub-like Markdown styles */
-        .markdown-content h1,
-        .markdown-content h2 {
-            border-bottom: 1px solid #e1e4e8;
-            padding-bottom: 0.3em;
-            margin-top: 24px;
-            margin-bottom: 16px;
-            font-weight: 600;
-        }
-        .markdown-content h1 { font-size: 2em; }
-        .markdown-content h2 { font-size: 1.5em; }
-        .markdown-content h3 { font-size: 1.25em; }
-        .markdown-content code {
-            padding: 0.2em 0.4em;
-            margin: 0;
-            font-size: 85%;
-            background-color: rgba(175,184,193,0.2);
-            border-radius: 6px;
-            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-        }
-        .markdown-content pre {
-            padding: 16px;
-            overflow: auto;
-            font-size: 85%;
-            line-height: 1.45;
-            background-color: #f6f8fa;
-            border-radius: 6px;
-            margin-bottom: 16px;
-        }
-        .markdown-content pre code {
-            padding: 0;
-            background-color: transparent;
-            display: block;
-            overflow-x: auto;
-        }
-        .markdown-content ul, .markdown-content ol {
-            padding-left: 2em;
-            margin-bottom: 16px;
-        }
-        .markdown-content li {
-            margin-bottom: 4px;
-        }
-        .markdown-content p {
-            margin-bottom: 16px;
-            line-height: 1.6;
-        }
-        .markdown-content blockquote {
-            padding: 0 1em;
-            color: #57606a;
-            border-left: 0.25em solid #d1d5da;
-            margin: 0 0 16px 0;
-        }
-        .markdown-content ul,
-        .markdown-content ol {
-            padding-left: 2em;
-            margin-bottom: 16px;
-        }
-        .markdown-content table {
-            border-collapse: collapse;
-            margin-bottom: 16px;
-        }
-        .markdown-content table th,
-        .markdown-content table td {
-            padding: 6px 13px;
-            border: 1px solid #d1d5da;
-        }
-        .markdown-content table th {
-            font-weight: 600;
-            background-color: #f6f8fa;
-        }
-        .markdown-content a {
-            color: #0969da;
-            text-decoration: none;
-        }
-        .markdown-content a:hover {
-            text-decoration: underline;
-        }
-        .markdown-content hr {
-            height: 0.25em;
-            padding: 0;
-            margin: 24px 0;
-            background-color: #e1e4e8;
-            border: 0;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="stylesheet" href="${chrome.runtime.getURL('content/reader.css')}">
 </head>
 <body>
-    <div class="toolbar">
-        <button id="toggleView">Raw</button>
-        <button id="openEditor">Open Editor</button>
-        <button id="giveFeedback">Give Feedback</button>
-    </div>
-    <div id="content" class="markdown-container markdown-content">
-        ${htmlContent}
-    </div>
-</body>
-</html>`;
+  <div class="tr-toolbar">
+    <span class="tr-file"></span>
+    <button id="trToc" title="Headings of this file">Contents</button>
+    <button id="trRaw" title="Show the Markdown text">Raw</button>
+    <button id="trEdit" title="Open in the editor">Edit</button>
+    <button id="trFeedback" title="Tell us what to improve">Feedback</button>
+  </div>
+  <nav id="trTocPanel" class="tr-toc" hidden></nav>
+  <main id="trContent" class="markdown-body"></main>
+</body>`;
+        document.title = title;
+        document.querySelector('.tr-file').textContent = title;
+        const content = document.getElementById('trContent');
+        content.innerHTML = html;
 
-        // Setup event handlers after DOM is updated
-        setTimeout(() => {
-            let isRawView = false;
-            const toggleButton = document.getElementById('toggleView');
-            const contentDiv = document.getElementById('content');
-            
-            if (toggleButton && contentDiv) {
-                toggleButton.addEventListener('click', function() {
-                    isRawView = !isRawView;
-                    if (isRawView) {
-                        contentDiv.classList.remove('markdown-content');
-                        contentDiv.classList.add('raw-view');
-                        contentDiv.textContent = rawContent;
-                        toggleButton.textContent = 'Preview';
-                        toggleButton.classList.add('active');
-                    } else {
-                        contentDiv.classList.remove('raw-view');
-                        contentDiv.classList.add('markdown-content');
-                        contentDiv.innerHTML = htmlContent;
-                        toggleButton.textContent = 'Raw';
-                        toggleButton.classList.remove('active');
+        // Heading anchors and the contents list
+        const used = new Set();
+        const toc = document.getElementById('trTocPanel');
+        content.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+            h.id = slug(h.textContent, used);
+            const a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent;
+            a.className = 'tr-toc-' + h.tagName.toLowerCase();
+            toc.appendChild(a);
+        });
+
+        // Task boxes are for reading only
+        content.querySelectorAll('input[type=checkbox]').forEach(c => { c.disabled = true; });
+
+        // Every link opens in a new tab (other files and other sites); only jumps within this page stay here
+        content.querySelectorAll('a[href]').forEach(a => {
+            if (a.getAttribute('href').startsWith('#')) return;
+            a.target = '_blank';
+            a.rel = 'noopener';
+        });
+
+        // A Copy button on every code block (prompts, commands, code)
+        function addCopyButtons() {
+            content.querySelectorAll('pre').forEach(pre => {
+                if (pre.parentElement.classList.contains('tr-code')) return;
+                const wrap = document.createElement('div');
+                wrap.className = 'tr-code';
+                pre.replaceWith(wrap);
+                wrap.appendChild(pre);
+                const btn = document.createElement('button');
+                btn.className = 'tr-copy';
+                btn.type = 'button';
+                btn.textContent = 'Copy';
+                btn.title = 'Copy this block';
+                btn.addEventListener('click', async () => {
+                    const text = (pre.querySelector('code') || pre).textContent.replace(/\n$/, '');
+                    let ok = true;
+                    try {
+                        await navigator.clipboard.writeText(text);
+                    } catch (_) {
+                        // file:// pages may refuse the clipboard API; fall back to a selection copy
+                        const area = document.createElement('textarea');
+                        area.value = text;
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+                        ok = document.execCommand('copy');
+                        area.remove();
                     }
+                    btn.textContent = ok ? 'Copied' : 'Copy failed';
+                    btn.classList.toggle('done', ok);
+                    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
                 });
-            }
-            
-            const openEditorButton = document.getElementById('openEditor');
-            if (openEditorButton) {
-                openEditorButton.addEventListener('click', function() {
-                    chrome.runtime.sendMessage({
-                        action: 'openEditor',
-                        content: rawContent,
-                        sourceUrl: window.location.href,
-                        fileName: getFileNameFromUrl(window.location.href)
-                    });
+                wrap.appendChild(btn);
+            });
+        }
+        addCopyButtons();
+
+        let raw = false;
+        document.getElementById('trRaw').addEventListener('click', e => {
+            raw = !raw;
+            if (raw) {
+                content.classList.add('tr-raw');
+                content.textContent = markdown;
+            } else {
+                content.classList.remove('tr-raw');
+                content.innerHTML = html;
+                content.querySelectorAll('h1, h2, h3, h4').forEach((h, i) => { h.id = toc.children[i] ? toc.children[i].hash.slice(1) : ''; });
+                content.querySelectorAll('input[type=checkbox]').forEach(c => { c.disabled = true; });
+                content.querySelectorAll('a[href]').forEach(a => {
+                    if (a.getAttribute('href').startsWith('#')) return;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
                 });
+                addCopyButtons();
             }
-            
-            const feedbackButton = document.getElementById('giveFeedback');
-            if (feedbackButton) {
-                feedbackButton.addEventListener('click', function() {
-                    window.open('https://forms.gle/gctmvQ4bYv72PHRA9', '_blank');
-                });
-            }
-        }, 100);
+            e.target.textContent = raw ? 'Formatted' : 'Raw';
+            e.target.classList.toggle('active', raw);
+        });
+
+        document.getElementById('trToc').addEventListener('click', e => {
+            toc.hidden = !toc.hidden;
+            e.target.classList.toggle('active', !toc.hidden);
+        });
+        toc.addEventListener('click', e => { if (e.target.tagName === 'A' && window.innerWidth < 1100) toc.hidden = true; });
+
+        document.getElementById('trEdit').addEventListener('click', () => {
+            chrome.runtime.sendMessage({
+                action: 'openEditor',
+                content: markdown,
+                sourceUrl: location.href,
+                fileName: title
+            });
+        });
+
+        document.getElementById('trFeedback').addEventListener('click', () => {
+            window.open('https://forms.gle/gctmvQ4bYv72PHRA9', '_blank', 'noopener');
+        });
+
+        if (location.hash) {
+            const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+            if (target) target.scrollIntoView();
+        }
     }
 
-    function displayRawMarkdown(content) {
-        // Get the filename from URL
-        const fileName = getFileNameFromUrl(window.location.href);
-        // Fallback display if parsing fails
-        document.documentElement.innerHTML = `
-<!DOCTYPE html>
-<html>
-<head>
-    <title>${fileName} - Techie Mark Down Manager</title>
-    <meta charset="UTF-8">
-    <style>
-        body {
-            margin: 0;
-            padding: 20px;
-            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-            background-color: #f6f8fa;
+    function start() {
+        if (!isMarkdownFile()) return;
+        const text = rawText();
+        if (text === null) return;
+        try {
+            render(text);
+        } catch (err) {
+            console.error('Techie Mark Down Manager could not render this file:', err);
         }
-        .toolbar {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            background: white;
-            border: 1px solid #d1d5da;
-            border-radius: 6px;
-            padding: 8px;
-            z-index: 1000;
-        }
-        .toolbar button {
-            padding: 5px 16px;
-            background: #fafbfc;
-            color: #24292e;
-            border: 1px solid rgba(27,31,35,0.15);
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        pre {
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }
-    </style>
-</head>
-<body>
-    <div class="toolbar">
-        <button id="openEditor">Open Editor</button>
-        <button id="giveFeedback">Give Feedback</button>
-    </div>
-    <pre>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
-</body>
-</html>`;
-        
-        setTimeout(() => {
-            const openEditorButton = document.getElementById('openEditor');
-            if (openEditorButton) {
-                openEditorButton.addEventListener('click', function() {
-                    chrome.runtime.sendMessage({
-                        action: 'openEditor',
-                        content: content,
-                        sourceUrl: window.location.href,
-                        fileName: getFileNameFromUrl(window.location.href)
-                    });
-                });
-            }
-            
-            const feedbackButton = document.getElementById('giveFeedback');
-            if (feedbackButton) {
-                feedbackButton.addEventListener('click', function() {
-                    window.open('https://forms.gle/gctmvQ4bYv72PHRA9', '_blank');
-                });
-            }
-        }, 100);
     }
 
-    // Run when DOM is ready
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeMarkdownViewer);
+        document.addEventListener('DOMContentLoaded', start);
     } else {
-        initializeMarkdownViewer();
+        start();
     }
 })();
